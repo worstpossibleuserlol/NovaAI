@@ -2,7 +2,7 @@
 
 ## Release status
 
-**Development code and architecture only. No trained model weights or downloadable GGUF release have been published.**
+**Two-track project.** The custom Nova-from-scratch checkpoint is still untrained and has no published weights. A separate, ready-to-run 0.8B GGUF runtime option is documented using the upstream Qwen3.5-0.8B model.
 
 The configured architecture contains exactly **801,443,328 trainable parameters**. The model is initialized with random weights. A randomly initialized model is not a capable conversational assistant; this parameter count is not a quality or benchmark claim.
 
@@ -15,7 +15,7 @@ The configured architecture contains exactly **801,443,328 trainable parameters*
 | Training | Pipeline implemented; full pretraining not yet completed |
 | Instruction tuning | Not implemented in the baseline trainer |
 | Weights | Not published |
-| GGUF | Export pipeline implemented; no trained GGUF artifact published |
+| Custom Nova GGUF | Export pipeline implemented; no trained custom Nova GGUF artifact published |\n| Pretrained GGUF runtime | Qwen3.5-0.8B GGUF from ggml-org, Apache-2.0; run through llama.cpp |
 | Benchmarks | No results available |
 
 ## Intended use
@@ -37,7 +37,7 @@ The configured network uses:
 - 4,096-token context window
 - Separate input embeddings and output projection
 
-The architecture uses the Llama model implementation from Hugging Face Transformers. Its fresh parameters are initialized by the model constructor; no Qwen, Llama, GPT or other pretrained weights are loaded.
+The custom from-scratch architecture uses the Llama model implementation from Hugging Face Transformers. Its fresh parameters are initialized by the model constructor; no pretrained weights are loaded into this custom architecture. Separately, the documented GGUF runtime option uses the upstream Qwen3.5-0.8B model, whose hybrid architecture and weights are not part of the custom Nova architecture.
 
 ## Training data
 
@@ -53,7 +53,7 @@ The separate evaluation command reports token-weighted loss and perplexity on a 
 
 ## GGUF and inference
 
-After a valid Hugging Face checkpoint has been trained and saved, the export script uses llama.cpp to produce F16 GGUF and optional Q4_K_M, Q5_K_M or Q8_0 quantized output. It verifies the GGUF magic bytes and records the exported file's size and SHA-256 checksum. This is an export pipeline, not a prebuilt model download.
+For the custom Nova architecture, after a valid Hugging Face checkpoint has been trained and saved, the export script uses llama.cpp to produce F16 GGUF and optional Q4_K_M, Q5_K_M or Q8_0 quantized output. It verifies the GGUF magic bytes and records the exported file's size and SHA-256 checksum.\n\nFor an immediately usable 0.8B GGUF, the project documents the upstream [ggml-org/Qwen3.5-0.8B-GGUF](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF) model. This is a separate pretrained model under Apache-2.0, served by llama.cpp; it is not a checkpoint produced by Nova AI. See [docs/PRETRAINED_GGUF.md](docs/PRETRAINED_GGUF.md).
 
 The project also contains a terminal chat interface and a local OpenAI-style API. These require an actual trained checkpoint. The API has no authentication and should remain on localhost unless separately protected.
 
