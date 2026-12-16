@@ -34,6 +34,14 @@ def main() -> None:
             f"Tokenizer has {len(tokenizer):,} tokens; model config requires "
             f"{config.vocab_size:,}. Train with the configured vocabulary size."
         )
+    for field in ("bos_token_id", "eos_token_id", "pad_token_id"):
+        actual_id = getattr(tokenizer, field)
+        expected_id = getattr(config, field)
+        if actual_id != expected_id:
+            raise ValueError(
+                f"Tokenizer {field}={actual_id} does not match model config "
+                f"{field}={expected_id}."
+            )
     args.output.mkdir(parents=True, exist_ok=True)
     train_examples, train_tokens = write_token_file(
         args.train, args.output / "train.bin", tokenizer
