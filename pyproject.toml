@@ -19,6 +19,15 @@ dependencies = [
   "safetensors>=0.4",
 ]
 
+[project.scripts]
+nova-info = "nova.config:main"
+nova-train-tokenizer = "nova.train_tokenizer:main"
+nova-prepare-data = "nova.prepare_data:main"
+nova-train = "nova.train:main"
+nova-evaluate = "nova.evaluate:main"
+nova-chat = "nova.chat:main"
+nova-serve = "nova.serve:main"
+
 [project.optional-dependencies]
 server = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]
 dev = ["pytest>=8.0", "ruff>=0.6", "fastapi>=0.110", "uvicorn[standard]>=0.27"]
