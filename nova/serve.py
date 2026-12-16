@@ -84,7 +84,9 @@ def create_app(model_path: str, device_name: str = "auto", dtype_name: str = "au
             not isinstance(temperature, (int, float)) or isinstance(temperature, bool)
             or not math.isfinite(float(temperature)) or temperature < 0
         ):
-            raise HTTPException(status_code=400, detail="temperature must be finite and non-negative")
+            raise HTTPException(
+                status_code=400, detail="temperature must be finite and non-negative"
+            )
         if (
             not isinstance(top_p, (int, float)) or isinstance(top_p, bool)
             or not math.isfinite(float(top_p)) or not 0 < top_p <= 1
