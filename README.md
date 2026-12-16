@@ -159,7 +159,7 @@ python -m nova.chat --model runs/nova-0.8b/hf --temperature 0.7 --top-p 0.9 --to
 
 This command requires a trained checkpoint. Randomly initialized weights are not useful conversational AI.
 
-### 7. Start the local API
+### 8. Start the local API
 
 ~~~bash
 pip install -e ".[server]"
@@ -168,7 +168,7 @@ python -m nova.serve --model runs/nova-0.8b/hf --host 127.0.0.1 --port 8000
 
 Endpoints: /health, /v1/models and /v1/chat/completions. The server binds to localhost by default and has no authentication. Do not expose it publicly without authentication, rate limits and network protections.
 
-### 8. Export GGUF
+### 9. Export GGUF
 
 Install Git, CMake and a C++ build toolchain:
 
