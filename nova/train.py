@@ -34,7 +34,7 @@ def learning_rate_at(
 ) -> float:
     if warmup_steps > 0 and step < warmup_steps:
         return max_lr * (step + 1) / warmup_steps
-    decay_steps = max(1, total_steps - warmup_steps)
+    decay_steps = max(1, total_steps - warmup_steps - 1)
     progress = min(1.0, max(0.0, (step - warmup_steps) / decay_steps))
     cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
     return min_lr + cosine * (max_lr - min_lr)
