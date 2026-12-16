@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nova-ai"
+version = "0.1.0"
+description = "Nova AI: an independently trained, 0.8B-parameter causal language model."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Nova AI contributors" }]
+dependencies = [
+  "torch>=2.4",
+  "transformers>=4.48,<6",
+  "tokenizers>=0.21",
+  "numpy>=1.26",
+  "safetensors>=0.4",
+]
+
+[project.optional-dependencies]
+server = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]
+dev = ["pytest>=8.0", "ruff>=0.6", "fastapi>=0.110", "uvicorn[standard]>=0.27"]
+
+[tool.setuptools.packages.find]
+include = ["nova*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
