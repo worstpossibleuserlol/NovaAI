@@ -139,7 +139,9 @@ def generate_reply(
             or message.get("role") not in {"system", "user", "assistant"}
             or not isinstance(message.get("content"), str)
         ):
-            raise ValueError("Messages must contain system/user/assistant roles and string content.")
+            raise ValueError(
+                "Messages must contain system/user/assistant roles and string content."
+            )
     if not isinstance(max_new_tokens, int) or isinstance(max_new_tokens, bool):
         raise ValueError("max_new_tokens must be an integer.")
     if max_new_tokens < 1:
