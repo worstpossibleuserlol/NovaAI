@@ -231,6 +231,20 @@ def main() -> None:
                 f"{field}={getattr(config, field)}."
             )
 
+    def file_identity(path: Path) -> dict[str, Any]:
+        stat = path.stat()
+        return {
+            "path": str(path.resolve()),
+            "bytes": stat.st_size,
+            "modified_ns": stat.st_mtime_ns,
+        }
+
+    tokenizer_files = []
+    for tokenizer_file in sorted(path for path in args.tokenizer.rglob("*") if path.is_file()):
+        identity = file_identity(tokenizer_file)
+        identity["path"] = str(tokenizer_file.relative_to(args.tokenizer))
+        tokenizer_files.append(identity)
+
     run_metadata = {
         "model_config": config.to_dict(),
         "training_arguments": {
@@ -247,17 +261,43 @@ def main() -> None:
             "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
         },
         "data": {
-            "train": {"path": str(train_path.resolve()), "bytes": train_path.stat().st_size,
-                      "tokens": int(len(train_tokens))},
-            "validation": {"path": str(validation_path.resolve()),
-                           "bytes": validation_path.stat().st_size,
-                           "tokens": int(len(validation_tokens))},
+            "train": {**file_identity(train_path), "tokens": int(len(train_tokens))},
+            "validation": {
+                **file_identity(validation_path), "tokens": int(len(validation_tokens))
+            },
         },
-        "tokenizer": {"path": str(args.tokenizer.resolve()), "vocab_size": len(tokenizer)},
+        "tokenizer": {
+            "path": str(args.tokenizer.resolve()),
+            "vocab_size": len(tokenizer),
+            "files": tokenizer_files,
+        },
     }
-    (args.out / "run_metadata.json").write_text(
-        json.dumps(run_metadata, indent=2), encoding="utf-8"
-    )
+    metadata_path = args.out / "run_metadata.json"
+    if args.resume and metadata_path.is_file():
+        previous = json.loads(metadata_path.read_text(encoding="utf-8"))
+        for field in ("model_config", "data", "tokenizer"):
+            if previous.get(field) != run_metadata[field]:
+                raise ValueError(
+                    f"Resume {field} differs from the original run metadata. "
+                    "Use the original files or start a new output directory."
+                )
+        critical_args = (
+            "batch_size", "seq_len", "grad_accum", "learning_rate",
+            "min_learning_rate", "warmup_steps", "weight_decay", "grad_clip",
+            "precision", "seed",
+        )
+        old_args = previous.get("training_arguments", {})
+        changed = [
+            name for name in critical_args
+            if name in old_args and old_args[name] != run_metadata["training_arguments"][name]
+        ]
+        if changed:
+            raise ValueError(
+                "Resume training settings differ from the original run: "
+                + ", ".join(changed)
+                + ". Start a new output directory to change these settings."
+            )
+    metadata_path.write_text(json.dumps(run_metadata, indent=2), encoding="utf-8")
     metrics_path = args.out / "metrics.jsonl"
     started = time.time()
     optimizer.zero_grad(set_to_none=True)
@@ -287,7 +327,10 @@ def main() -> None:
 
         if step % args.log_every == 0 or step == 1:
             elapsed = max(time.time() - started, 1e-6)
-            tokens_per_second = step * args.batch_size * args.grad_accum * args.seq_len / elapsed
+            completed_steps = step - start_step
+            tokens_per_second = (
+                completed_steps * args.batch_size * args.grad_accum * args.seq_len / elapsed
+            )
             print(
                 f"step {step:>7,}/{args.max_steps:,} | loss {accumulated_loss:.4f} | "
                 f"lr {lr:.3e} | tokens/s {tokens_per_second:.1f}"
