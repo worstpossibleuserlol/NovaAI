@@ -11,10 +11,13 @@ from transformers import PreTrainedTokenizerFast
 
 from .data import iter_jsonl_text
 
-PAD, UNK, BOS, EOS = "<|pad|>", "<|unk|>", "<|bos|>", "<|eos|>"
+PAD, UNK, BOS = "<|pad|>", "<|unk|>", "<|bos|>"
 IM_START, IM_END = "<|im_start|>", "<|im_end|>"
 TOOL_CALL, TOOL_RESPONSE, THINKING = "<|tool_call|>", "<|tool_response|>", "<|thinking|>"
-SPECIAL_TOKENS = [PAD, UNK, BOS, EOS, IM_START, IM_END, TOOL_CALL, TOOL_RESPONSE, THINKING]
+
+# Put IM_END at ID 3: it is Nova's actual EOS token so chat generation stops at turn end.
+EOS = IM_END
+SPECIAL_TOKENS = [PAD, UNK, BOS, IM_END, IM_START, TOOL_CALL, TOOL_RESPONSE, THINKING]
 CHAT_TEMPLATE = (
     "{% for message in messages %}"
     "{{ '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>\\n' }}"
@@ -48,11 +51,19 @@ def train(input_path: Path, output_dir: Path, vocab_size: int, min_frequency: in
         bos_token=BOS,
         eos_token=EOS,
         pad_token=PAD,
-        additional_special_tokens=[IM_START, IM_END, TOOL_CALL, TOOL_RESPONSE, THINKING],
+        additional_special_tokens=[IM_START, TOOL_CALL, TOOL_RESPONSE, THINKING],
         model_max_length=4096,
         clean_up_tokenization_spaces=False,
     )
     fast.chat_template = CHAT_TEMPLATE
+    if fast.eos_token_id != fast.convert_tokens_to_ids(IM_END):
+        raise RuntimeError("Nova's EOS token must be the same token as the chat turn-end marker.")
+    if len(fast) != vocab_size:
+        raise RuntimeError(
+            f"Fast tokenizer exposed {len(fast):,} tokens after special-token setup; "
+            f"the configured model needs exactly {vocab_size:,}."
+        )
+
     output_dir.mkdir(parents=True, exist_ok=True)
     fast.save_pretrained(output_dir)
     manifest = {
