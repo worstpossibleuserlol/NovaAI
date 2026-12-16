@@ -1,6 +1,6 @@
 <div align="center">
   <img src="assets/nova-banner.svg" alt="Nova AI" width="100%">
-  <p><strong>An open, from-scratch 0.8B language-model project.</strong></p>
+  <p><strong>An open 0.8B model project with a ready-to-run pretrained GGUF path.</strong></p>
   <p>
     <img src="https://img.shields.io/badge/parameters-0.8B-7c5cff?style=for-the-badge" alt="0.8B parameters">
     <img src="https://img.shields.io/badge/architecture-Llama--compatible-18a999?style=for-the-badge" alt="Llama-compatible">
@@ -17,9 +17,12 @@
 
 ## What is Nova AI?
 
-Nova AI is an independently developed decoder-only language-model project. Its 0.8B architecture is initialized with **new random weights** and is designed to be pretrained on a properly licensed text corpus, then instruction-tuned and evaluated.
+Nova AI has two clearly separated 0.8B tracks:
 
-This repository contains the model configuration, tokenizer-training pipeline, data preparation, pretraining loop, validation hooks, interactive CLI, local API, and GGUF export tooling. It does **not** contain pretrained weights yet. A model configuration is not the same thing as a trained, capable chatbot.
+1. **Nova 0.8B from scratch:** the repository's own 801,443,328-parameter Llama-compatible architecture and training code. Its weights are randomly initialized; full pretraining is not complete.
+2. **Nova GGUF runtime option:** a ready-to-run, openly licensed pretrained Qwen3.5-0.8B GGUF served through llama.cpp. This is an upstream model integrated as a runtime option, not a model independently trained by Nova AI.
+
+The repository contains the custom model configuration, tokenizer-training pipeline, data preparation, pretraining loop, evaluation tools, interactive CLI, local API, and custom-checkpoint GGUF exporter. The pretrained GGUF option is downloaded from its upstream Hugging Face repository and is not stored in Git.
 
 ## Nova AI 0.8B
 
