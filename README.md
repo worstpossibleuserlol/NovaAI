@@ -51,6 +51,7 @@ The parameter count is calculated from the configured tensor shapes and validate
 - [x] Validated local OpenAI-style chat API with explicit request limits
 - [x] Held-out JSONL evaluation with token-weighted loss and perplexity reports
 - [x] Dataset and training-run manifests for reproducibility
+- [x] Dataset audit for malformed rows, duplicates and train/validation leakage
 - [x] Hugging Face checkpoint and GGUF export tooling
 - [ ] Full 0.8B pretraining on a licensed, high-quality corpus
 - [ ] Instruction tuning, safety evaluation and independent benchmarks
