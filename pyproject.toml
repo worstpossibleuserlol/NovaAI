@@ -28,6 +28,7 @@ nova-train = "nova.train:main"
 nova-evaluate = "nova.evaluate:main"
 nova-chat = "nova.chat:main"
 nova-serve = "nova.serve:main"
+nova-gguf = "nova.gguf_runtime:main"
 
 [project.optional-dependencies]
 server = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]
