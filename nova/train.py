@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import os
+import platform
 import random
 import time
 from contextlib import nullcontext
@@ -114,8 +116,12 @@ def main() -> None:
         )
     if args.learning_rate <= 0 or args.min_learning_rate < 0:
         parser.error("Learning rates must be non-negative, with learning-rate greater than zero.")
+    if args.min_learning_rate > args.learning_rate:
+        parser.error("min-learning-rate cannot exceed learning-rate.")
     if args.warmup_steps < 0 or args.grad_clip <= 0:
         parser.error("warmup-steps must be non-negative and grad-clip must be positive.")
+    if args.warmup_steps >= args.max_steps:
+        parser.error("warmup-steps must be smaller than max-steps.")
 
     set_seed(args.seed)
     config = NovaConfig.from_json(args.config)
@@ -213,7 +219,46 @@ def main() -> None:
         raise ValueError(
             f"Tokenizer size {len(tokenizer):,} does not match config {config.vocab_size:,}."
         )
+    special_ids = {
+        "bos_token_id": tokenizer.bos_token_id,
+        "eos_token_id": tokenizer.eos_token_id,
+        "pad_token_id": tokenizer.pad_token_id,
+    }
+    for field, actual_id in special_ids.items():
+        if actual_id != getattr(config, field):
+            raise ValueError(
+                f"Tokenizer {field}={actual_id} does not match model config "
+                f"{field}={getattr(config, field)}."
+            )
 
+    run_metadata = {
+        "model_config": config.to_dict(),
+        "training_arguments": {
+            key: str(value) if isinstance(value, Path) else value
+            for key, value in vars(args).items()
+        },
+        "environment": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "torch": torch.__version__,
+            "numpy": np.__version__,
+            "device": str(device),
+            "cuda": torch.version.cuda,
+            "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
+        },
+        "data": {
+            "train": {"path": str(train_path.resolve()), "bytes": train_path.stat().st_size,
+                      "tokens": int(len(train_tokens))},
+            "validation": {"path": str(validation_path.resolve()),
+                           "bytes": validation_path.stat().st_size,
+                           "tokens": int(len(validation_tokens))},
+        },
+        "tokenizer": {"path": str(args.tokenizer.resolve()), "vocab_size": len(tokenizer)},
+    }
+    (args.out / "run_metadata.json").write_text(
+        json.dumps(run_metadata, indent=2), encoding="utf-8"
+    )
+    metrics_path = args.out / "metrics.jsonl"
     started = time.time()
     optimizer.zero_grad(set_to_none=True)
     for step in range(start_step + 1, args.max_steps + 1):
@@ -231,7 +276,8 @@ def main() -> None:
                 output = model(input_ids=input_ids, labels=labels)
                 loss = output.loss / args.grad_accum
             scaler.scale(loss).backward()
-            accumulated_loss += float(loss.detach().item()) / args.grad_accum
+            # loss was divided before backward; sum those micro-batch means once.
+            accumulated_loss += float(loss.detach().item())
 
         scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
@@ -246,13 +292,27 @@ def main() -> None:
                 f"step {step:>7,}/{args.max_steps:,} | loss {accumulated_loss:.4f} | "
                 f"lr {lr:.3e} | tokens/s {tokens_per_second:.1f}"
             )
+            with metrics_path.open("a", encoding="utf-8") as metrics_file:
+                metrics_file.write(json.dumps({
+                    "step": step, "train_loss": accumulated_loss, "learning_rate": lr,
+                    "tokens_per_second": tokens_per_second, "elapsed_seconds": elapsed,
+                }) + "\n")
 
         if step % args.eval_every == 0 or step == args.max_steps:
             val_loss = estimate_loss(
                 model, validation_tokens, device, args.batch_size,
                 args.seq_len, args.eval_batches, precision
             )
-            print(f"validation step {step:,}: loss={val_loss:.4f}")
+            val_perplexity = math.exp(min(val_loss, 20.0))
+            print(
+                f"validation step {step:,}: loss={val_loss:.4f}, "
+                f"perplexity={val_perplexity:.3f}"
+            )
+            with metrics_path.open("a", encoding="utf-8") as metrics_file:
+                metrics_file.write(json.dumps({
+                    "step": step, "validation_loss": val_loss,
+                    "validation_perplexity": val_perplexity,
+                }) + "\n")
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
                 save_training_state(
