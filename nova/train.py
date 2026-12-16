@@ -109,7 +109,9 @@ def main() -> None:
         args.eval_every, args.eval_batches, args.save_every, args.log_every,
     ]
     if min(positive_values) < 1:
-        parser.error("step, batch, sequence, accumulation, evaluation, and save intervals must be positive.")
+        parser.error(
+            "Step, batch, sequence, accumulation, evaluation, and save intervals must be positive."
+        )
     if args.learning_rate <= 0 or args.min_learning_rate < 0:
         parser.error("Learning rates must be non-negative, with learning-rate greater than zero.")
     if args.warmup_steps < 0 or args.grad_clip <= 0:
