@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.export_gguf import verify_gguf
+from nova.gguf import verify_gguf
 
 
 def test_gguf_magic_is_checked(tmp_path: Path):
