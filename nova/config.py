@@ -1,0 +1,98 @@
+"""Validated configuration and exact parameter accounting for Nova AI."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, fields
+from pathlib import Path
+from typing import Any
+
+
+@dataclass(frozen=True)
+class NovaConfig:
+    model_name: str = "NovaAI-0.8B"
+    vocab_size: int = 32768
+    hidden_size: int = 1536
+    intermediate_size: int = 5632
+    num_hidden_layers: int = 22
+    num_attention_heads: int = 24
+    num_key_value_heads: int = 6
+    max_position_embeddings: int = 4096
+    rope_theta: float = 500000.0
+    rms_norm_eps: float = 1e-5
+    initializer_range: float = 0.02
+    hidden_act: str = "silu"
+    tie_word_embeddings: bool = False
+    attention_bias: bool = False
+    mlp_bias: bool = False
+    attention_dropout: float = 0.0
+    bos_token_id: int = 2
+    eos_token_id: int = 3
+    pad_token_id: int = 0
+    expected_parameters: int | None = None
+
+    @classmethod
+    def from_json(cls, path: str | Path) -> "NovaConfig":
+        with Path(path).open("r", encoding="utf-8") as handle:
+            raw: dict[str, Any] = json.load(handle)
+        allowed = {field.name for field in fields(cls)}
+        return cls(**{key: value for key, value in raw.items() if key in allowed})
+
+    def validate(self) -> None:
+        if self.vocab_size <= 0 or self.hidden_size <= 0:
+            raise ValueError("vocab_size and hidden_size must be positive.")
+        if self.num_hidden_layers <= 0 or self.intermediate_size <= 0:
+            raise ValueError("num_hidden_layers and intermediate_size must be positive.")
+        if self.num_attention_heads <= 0 or self.num_key_value_heads <= 0:
+            raise ValueError("Attention head counts must be positive.")
+        if self.hidden_size % self.num_attention_heads:
+            raise ValueError("hidden_size must be divisible by num_attention_heads.")
+        if self.num_attention_heads % self.num_key_value_heads:
+            raise ValueError("num_attention_heads must be divisible by num_key_value_heads.")
+        if (self.hidden_size // self.num_attention_heads) % 2:
+            raise ValueError("RoPE requires an even attention head dimension.")
+        if self.max_position_embeddings <= 0:
+            raise ValueError("max_position_embeddings must be positive.")
+        for token_id in (self.pad_token_id, self.bos_token_id, self.eos_token_id):
+            if not 0 <= token_id < self.vocab_size:
+                raise ValueError(f"Special token id {token_id} is outside the vocabulary.")
+
+    def parameter_count(self) -> int:
+        """Count bias-free Llama-style GQA + SwiGLU parameters."""
+        self.validate()
+        width = self.hidden_size
+        kv_width = (width // self.num_attention_heads) * self.num_key_value_heads
+        embeddings = self.vocab_size * width
+        output_head = 0 if self.tie_word_embeddings else embeddings
+        attention_per_layer = 2 * width * width + 2 * width * kv_width
+        mlp_per_layer = 3 * width * self.intermediate_size
+        norms_per_layer = 2 * width
+        return (
+            embeddings + output_head
+            + self.num_hidden_layers * (attention_per_layer + mlp_per_layer + norms_per_layer)
+            + width
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Inspect a Nova AI model configuration.")
+    parser.add_argument("--config", default="configs/nova-0.8b.json")
+    args = parser.parse_args()
+    config = NovaConfig.from_json(args.config)
+    actual = config.parameter_count()
+    print(f"Model: {config.model_name}")
+    print(f"Parameters: {actual:,} ({actual / 1_000_000_000:.6f}B)")
+    if config.expected_parameters is not None and actual != config.expected_parameters:
+        raise SystemExit(
+            f"Configuration mismatch: expected {config.expected_parameters:,}, got {actual:,}."
+        )
+    print("Configuration: valid")
+
+
+if __name__ == "__main__":
+    main()
