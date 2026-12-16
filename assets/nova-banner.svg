@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="420" viewBox="0 0 1500 420" role="img" aria-labelledby="title desc">
+<title id="title">Nova AI</title>
+<desc id="desc">Blue-violet star field and Nova AI wordmark.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1027"/><stop offset=".58" stop-color="#17133d"/><stop offset="1" stop-color="#092f46"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b7bff"/><stop offset=".55" stop-color="#42d9ff"/><stop offset="1" stop-color="#8df5d0"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#54d9ff" stop-opacity=".35"/><stop offset="1" stop-color="#54d9ff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1500" height="420" rx="30" fill="url(#bg)"/>
+<circle cx="1190" cy="190" r="300" fill="url(#glow)"/>
+<circle cx="1200" cy="205" r="112" fill="none" stroke="#70e3ff" stroke-opacity=".35" stroke-width="2"/>
+<circle cx="1200" cy="205" r="78" fill="none" stroke="#a69cff" stroke-opacity=".55" stroke-width="2"/>
+<path d="M1090 205h220M1200 95v220M1123 128l154 154M1277 128l-154 154" stroke="#8feeff" stroke-opacity=".5" stroke-width="2"/>
+<path d="M1200 134l17 54 54 17-54 17-17 54-17-54-54-17 54-17z" fill="url(#shine)" opacity=".92"/>
+<g fill="#dcecff"><circle cx="1040" cy="88" r="3"/><circle cx="1340" cy="100" r="2"/><circle cx="1380" cy="280" r="3"/><circle cx="1010" cy="310" r="2"/><circle cx="930" cy="175" r="2"/><circle cx="1422" cy="180" r="2"/></g>
+<text x="110" y="190" fill="#f7f8ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="84" font-weight="750" letter-spacing="-2">Nova AI</text>
+<rect x="114" y="225" width="285" height="5" rx="3" fill="url(#shine)"/>
+<text x="114" y="282" fill="#b9c7e8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="28">An open 0.8B language-model project</text>
+<text x="114" y="330" fill="#8094bf" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="18" letter-spacing="3">BUILD · TRAIN · EVALUATE · EXPORT</text>
+</svg>
