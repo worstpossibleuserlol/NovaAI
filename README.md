@@ -47,7 +47,10 @@ The parameter count is calculated from the configured tensor shapes and validate
 - [x] JSONL corpus preparation and train/validation token files
 - [x] Pretraining loop with mixed precision, gradient accumulation, validation and resumable checkpoints
 - [x] Small-model smoke tests and GitHub Actions workflow
-- [x] Interactive chat CLI and local OpenAI-style chat API
+- [x] Interactive chat CLI with top-k/top-p/repetition controls and context-aware history trimming
+- [x] Validated local OpenAI-style chat API with explicit request limits
+- [x] Held-out JSONL evaluation with token-weighted loss and perplexity reports
+- [x] Dataset and training-run manifests for reproducibility
 - [x] Hugging Face checkpoint and GGUF export tooling
 - [ ] Full 0.8B pretraining on a licensed, high-quality corpus
 - [ ] Instruction tuning, safety evaluation and independent benchmarks
@@ -103,7 +106,7 @@ python -m nova.prepare_data \
   --output data/processed
 ~~~
 
-This creates uint32 token streams for efficient random-window sampling.
+This creates little-endian uint32 token streams for efficient random-window sampling and writes a machine-readable dataset manifest. Training and validation inputs must be different files.
 
 ### 5. Pretrain from random initialization
 
@@ -136,10 +139,22 @@ python -m nova.train \
 
 **Compute note:** 0.8B full-parameter pretraining requires substantial compute, memory, storage and a large corpus. The included trainer is a single-process baseline, not a distributed FSDP/DeepSpeed system. Example settings are not a guarantee that a particular GPU can run them.
 
-### 6. Chat with a trained checkpoint
+### 6. Evaluate on held-out data
 
 ~~~bash
-python -m nova.chat --model runs/nova-0.8b/hf
+python -m nova.evaluate \
+  --model runs/nova-0.8b/hf \
+  --input data/raw/test.jsonl \
+  --sequence-length 1024 \
+  --output reports/evaluation.json
+~~~
+
+Use a test corpus that was not included in pretraining or tokenizer fitting. The report includes token-weighted negative log-likelihood, perplexity, examples and evaluated-token counts. Perplexity is only comparable with the same tokenizer and evaluation protocol.
+
+### 7. Chat with a trained checkpoint
+
+~~~bash
+python -m nova.chat --model runs/nova-0.8b/hf --temperature 0.7 --top-p 0.9 --top-k 50
 ~~~
 
 This command requires a trained checkpoint. Randomly initialized weights are not useful conversational AI.
@@ -172,7 +187,11 @@ GGUF files are generated artifacts and are not committed to this source reposito
 - **Flexible data ingestion:** plain text, prompt/completion and message-style JSONL.
 - **Efficient storage:** uint32 token streams and random contiguous training windows.
 - **Resumable training:** model, optimizer, scaler and step are checkpointed together.
-- **Evaluation visibility:** held-out validation loss; no fabricated benchmark scores.
+- **Run observability:** run metadata plus append-only JSONL training and validation metrics.
+- **Dataset provenance:** token counts, source paths, tokenizer size and file sizes recorded in a manifest.
+- **Independent evaluation:** held-out token-weighted loss and perplexity reports, separate from training validation.
+- **Context-aware chat:** old turns are trimmed while preserving the system prompt and newest request.
+- **Safer API handling:** validates request types, sampling ranges, model IDs and context limits.
 - **Portable checkpoints:** standard Llama-compatible Hugging Face config and safetensors.
 - **GGUF pipeline:** scripted llama.cpp conversion and quantization.
 - **Local API:** OpenAI-style chat-completions endpoint for compatible clients.
