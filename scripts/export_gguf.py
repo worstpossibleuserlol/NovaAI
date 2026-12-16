@@ -1,0 +1,90 @@
+"""Convert a trained Nova Hugging Face checkpoint to GGUF and quantize it."""
+
+from __future__ import annotations
+
+import argparse
+import platform
+import subprocess
+import sys
+from pathlib import Path
+
+LLAMA_CPP_URL = "https://github.com/ggml-org/llama.cpp.git"
+SUPPORTED_QUANTS = {"F16", "Q4_K_M", "Q5_K_M", "Q8_0"}
+
+
+def run(command: list[str]) -> None:
+    print("+", " ".join(str(part) for part in command))
+    subprocess.run(command, check=True)
+
+
+def ensure_llama_cpp(directory: Path) -> tuple[Path, Path]:
+    if not directory.exists():
+        directory.parent.mkdir(parents=True, exist_ok=True)
+        run(["git", "clone", "--depth", "1", LLAMA_CPP_URL, str(directory)])
+    converter = directory / "convert_hf_to_gguf.py"
+    if not converter.is_file():
+        raise FileNotFoundError(f"llama.cpp converter not found: {converter}")
+
+    build_dir = directory / "build"
+    run(["cmake", "-S", str(directory), "-B", str(build_dir), "-DCMAKE_BUILD_TYPE=Release"])
+    run([
+        "cmake", "--build", str(build_dir), "--config", "Release",
+        "--target", "llama-quantize", "--parallel",
+    ])
+    binary_name = "llama-quantize.exe" if platform.system() == "Windows" else "llama-quantize"
+    candidates = [
+        build_dir / "bin" / binary_name,
+        build_dir / "bin" / "Release" / binary_name,
+    ]
+    quantizer = next((path for path in candidates if path.is_file()), None)
+    if quantizer is None:
+        raise FileNotFoundError("llama-quantize binary not found after CMake build.")
+    return converter, quantizer
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Export a trained Nova checkpoint to GGUF.")
+    parser.add_argument("--model", required=True, type=Path)
+    parser.add_argument("--output", default=Path("dist"), type=Path)
+    parser.add_argument("--llama-cpp", default=Path("vendor/llama.cpp"), type=Path)
+    parser.add_argument("--quantization", choices=sorted(SUPPORTED_QUANTS), default="Q4_K_M")
+    parser.add_argument("--skip-build", action="store_true")
+    args = parser.parse_args()
+
+    model_dir = args.model.resolve()
+    if not model_dir.is_dir() or not (model_dir / "config.json").is_file():
+        raise FileNotFoundError("Provide a trained Hugging Face model directory containing config.json.")
+    if not any(model_dir.glob("*.safetensors")) and not any(model_dir.glob("pytorch_model*.bin")):
+        raise FileNotFoundError("No model weight files found in checkpoint directory.")
+
+    llama_dir = args.llama_cpp.resolve()
+    args.output.mkdir(parents=True, exist_ok=True)
+    if args.skip_build:
+        converter = llama_dir / "convert_hf_to_gguf.py"
+        binary_name = "llama-quantize.exe" if platform.system() == "Windows" else "llama-quantize"
+        candidates = [
+            llama_dir / "build" / "bin" / binary_name,
+            llama_dir / "build" / "bin" / "Release" / binary_name,
+        ]
+        quantizer = next((path for path in candidates if path.is_file()), None)
+        if not converter.is_file() or quantizer is None:
+            raise FileNotFoundError("Required llama.cpp converter or quantizer was not found.")
+    else:
+        converter, quantizer = ensure_llama_cpp(llama_dir)
+
+    f16_file = args.output / "NovaAI-0.8B-F16.gguf"
+    run([
+        sys.executable, str(converter), str(model_dir),
+        "--outfile", str(f16_file), "--outtype", "f16",
+    ])
+    if args.quantization == "F16":
+        print(f"GGUF export complete: {f16_file}")
+        return
+
+    quantized_file = args.output / f"NovaAI-0.8B-{args.quantization}.gguf"
+    run([str(quantizer), str(f16_file), str(quantized_file), args.quantization])
+    print(f"GGUF export complete: {quantized_file}")
+
+
+if __name__ == "__main__":
+    main()
