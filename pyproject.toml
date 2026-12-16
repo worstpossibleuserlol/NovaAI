@@ -23,6 +23,7 @@ dependencies = [
 nova-info = "nova.config:main"
 nova-train-tokenizer = "nova.train_tokenizer:main"
 nova-prepare-data = "nova.prepare_data:main"
+nova-audit-data = "nova.audit_data:main"
 nova-train = "nova.train:main"
 nova-evaluate = "nova.evaluate:main"
 nova-chat = "nova.chat:main"
