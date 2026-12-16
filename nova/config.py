@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
@@ -36,9 +37,39 @@ class NovaConfig:
         with Path(path).open("r", encoding="utf-8") as handle:
             raw: dict[str, Any] = json.load(handle)
         allowed = {field.name for field in fields(cls)}
-        return cls(**{key: value for key, value in raw.items() if key in allowed})
+        unknown = sorted(set(raw) - allowed)
+        if unknown:
+            raise ValueError(f"Unknown model config key(s): {', '.join(unknown)}")
+        return cls(**raw)
 
     def validate(self) -> None:
+        integer_fields = (
+            "vocab_size", "hidden_size", "intermediate_size", "num_hidden_layers",
+            "num_attention_heads", "num_key_value_heads", "max_position_embeddings",
+            "bos_token_id", "eos_token_id", "pad_token_id",
+        )
+        for field_name in integer_fields:
+            value = getattr(self, field_name)
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise ValueError(f"{field_name} must be an integer.")
+        if self.expected_parameters is not None and (
+            not isinstance(self.expected_parameters, int)
+            or isinstance(self.expected_parameters, bool)
+            or self.expected_parameters <= 0
+        ):
+            raise ValueError("expected_parameters must be a positive integer or null.")
+        if not isinstance(self.tie_word_embeddings, bool):
+            raise ValueError("tie_word_embeddings must be a boolean.")
+        if not math.isfinite(self.rope_theta) or self.rope_theta <= 0:
+            raise ValueError("rope_theta must be a finite positive number.")
+        if not math.isfinite(self.rms_norm_eps) or self.rms_norm_eps <= 0:
+            raise ValueError("rms_norm_eps must be a finite positive number.")
+        if not math.isfinite(self.initializer_range) or self.initializer_range <= 0:
+            raise ValueError("initializer_range must be a finite positive number.")
+        if not math.isfinite(self.attention_dropout) or not 0 <= self.attention_dropout < 1:
+            raise ValueError("attention_dropout must be in the interval [0, 1).")
+        if self.hidden_act != "silu":
+            raise ValueError("Nova's current Llama architecture requires hidden_act='silu'.")
         if self.vocab_size <= 0 or self.hidden_size <= 0:
             raise ValueError("vocab_size and hidden_size must be positive.")
         if self.num_hidden_layers <= 0 or self.intermediate_size <= 0:
