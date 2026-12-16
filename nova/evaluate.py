@@ -80,7 +80,10 @@ def evaluate(
         "evaluated_tokens": total_tokens,
         "sequence_length": sequence_length,
         **metrics,
-        "note": "Perplexity is comparable only across identical tokenizers and evaluation protocols.",
+        "note": (
+            "Perplexity is comparable only across identical tokenizers "
+            "and evaluation protocols."
+        ),
     }
 
 
