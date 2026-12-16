@@ -53,7 +53,9 @@ def main() -> None:
 
     model_dir = args.model.resolve()
     if not model_dir.is_dir() or not (model_dir / "config.json").is_file():
-        raise FileNotFoundError("Provide a trained Hugging Face model directory containing config.json.")
+        raise FileNotFoundError(
+            "Provide a trained Hugging Face model directory containing config.json."
+        )
     if not any(model_dir.glob("*.safetensors")) and not any(model_dir.glob("pytorch_model*.bin")):
         raise FileNotFoundError("No model weight files found in checkpoint directory.")
 
