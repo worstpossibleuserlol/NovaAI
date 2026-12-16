@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import platform
 import subprocess
 import sys
@@ -15,6 +17,27 @@ SUPPORTED_QUANTS = {"F16", "Q4_K_M", "Q5_K_M", "Q8_0"}
 def run(command: list[str]) -> None:
     print("+", " ".join(str(part) for part in command))
     subprocess.run(command, check=True)
+
+
+def verify_gguf(path: Path) -> int:
+    if not path.is_file():
+        raise FileNotFoundError(f"Expected GGUF output was not created: {path}")
+    size = path.stat().st_size
+    if size < 4:
+        raise RuntimeError(f"GGUF output is empty or truncated: {path}")
+    with path.open("rb") as handle:
+        magic = handle.read(4)
+    if magic != b"GGUF":
+        raise RuntimeError(f"Output does not have GGUF magic bytes: {path}")
+    return size
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(8 * 1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def ensure_llama_cpp(directory: Path) -> tuple[Path, Path]:
@@ -79,13 +102,42 @@ def main() -> None:
         sys.executable, str(converter), str(model_dir),
         "--outfile", str(f16_file), "--outtype", "f16",
     ])
+    verify_gguf(f16_file)
     if args.quantization == "F16":
-        print(f"GGUF export complete: {f16_file}")
-        return
+        final_file = f16_file
+    else:
+        final_file = args.output / f"NovaAI-0.8B-{args.quantization}.gguf"
+        run([str(quantizer), str(f16_file), str(final_file), args.quantization])
+        verify_gguf(final_file)
 
-    quantized_file = args.output / f"NovaAI-0.8B-{args.quantization}.gguf"
-    run([str(quantizer), str(f16_file), str(quantized_file), args.quantization])
-    print(f"GGUF export complete: {quantized_file}")
+    try:
+        llama_cpp_commit = subprocess.run(
+            ["git", "-C", str(llama_dir), "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        llama_cpp_commit = "unknown"
+
+    manifest = {
+        "model": "Nova AI 0.8B",
+        "checkpoint": str(model_dir),
+        "format": "GGUF",
+        "quantization": args.quantization,
+        "converter": "llama.cpp",
+        "llama_cpp_commit": llama_cpp_commit,
+        "artifact": {
+            "file": final_file.name,
+            "bytes": verify_gguf(final_file),
+            "sha256": sha256_file(final_file),
+        },
+    }
+    manifest_path = args.output / "NovaAI-0.8B-export.json"
+    temporary_manifest = manifest_path.with_suffix(".json.tmp")
+    temporary_manifest.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    temporary_manifest.replace(manifest_path)
+    print(f"GGUF export verified: {final_file}")
+    print(f"SHA-256: {manifest['artifact']['sha256']}")
+    print(f"Export manifest: {manifest_path}")
 
 
 if __name__ == "__main__":
