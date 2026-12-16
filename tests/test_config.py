@@ -1,4 +1,7 @@
+import json
 from pathlib import Path
+
+import pytest
 
 from nova.config import NovaConfig
 
@@ -27,3 +30,18 @@ def test_tied_embeddings_are_counted_once():
         **{**config.to_dict(), "tie_word_embeddings": False}
     ).parameter_count()
     assert untied - tied == 128 * 64
+
+
+def test_unknown_config_keys_are_rejected(tmp_path):
+    source = json.loads((ROOT / "configs" / "nova-0.8b.json").read_text())
+    source["typo_hidden_szie"] = 123
+    path = tmp_path / "bad-config.json"
+    path.write_text(json.dumps(source))
+    with pytest.raises(ValueError, match="Unknown model config key"):
+        NovaConfig.from_json(path)
+
+
+def test_non_integer_dimensions_are_rejected():
+    config = NovaConfig(hidden_size=64.5)
+    with pytest.raises(ValueError, match="hidden_size must be an integer"):
+        config.validate()
