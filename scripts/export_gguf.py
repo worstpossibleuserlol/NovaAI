@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import platform
 import subprocess
 import sys
 from pathlib import Path
+
+from nova.gguf import sha256_file, verify_gguf
 
 LLAMA_CPP_URL = "https://github.com/ggml-org/llama.cpp.git"
 SUPPORTED_QUANTS = {"F16", "Q4_K_M", "Q5_K_M", "Q8_0"}
@@ -17,27 +18,6 @@ SUPPORTED_QUANTS = {"F16", "Q4_K_M", "Q5_K_M", "Q8_0"}
 def run(command: list[str]) -> None:
     print("+", " ".join(str(part) for part in command))
     subprocess.run(command, check=True)
-
-
-def verify_gguf(path: Path) -> int:
-    if not path.is_file():
-        raise FileNotFoundError(f"Expected GGUF output was not created: {path}")
-    size = path.stat().st_size
-    if size < 4:
-        raise RuntimeError(f"GGUF output is empty or truncated: {path}")
-    with path.open("rb") as handle:
-        magic = handle.read(4)
-    if magic != b"GGUF":
-        raise RuntimeError(f"Output does not have GGUF magic bytes: {path}")
-    return size
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def ensure_llama_cpp(directory: Path) -> tuple[Path, Path]:
