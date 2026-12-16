@@ -91,7 +91,9 @@ def create_app(model_path: str, device_name: str = "auto", dtype_name: str = "au
             not isinstance(top_p, (int, float)) or isinstance(top_p, bool)
             or not math.isfinite(float(top_p)) or not 0 < top_p <= 1
         ):
-            raise HTTPException(status_code=400, detail="top_p must be greater than 0 and at most 1")
+            raise HTTPException(
+                status_code=400, detail="top_p must be greater than 0 and at most 1"
+            )
         if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k < 0:
             raise HTTPException(status_code=400, detail="top_k must be a non-negative integer")
         if (
