@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeTokenizer:
+    bos_token_id = 2
     eos_token_id = 3
+    pad_token_id = 0
 
     def __len__(self):
         return 32768
