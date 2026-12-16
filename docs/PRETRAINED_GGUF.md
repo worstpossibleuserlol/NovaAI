@@ -8,7 +8,7 @@ Nova AI now documents a ready-to-run **0.8B pretrained GGUF option** while keepi
 - Official GGUF conversion: [ggml-org/Qwen3.5-0.8B-GGUF](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF)
 - License: Apache-2.0 (verify the upstream model card and license before redistribution).
 - GGUF architecture: `qwen35`
-- Published quantizations include Q4_0 (about 563 MB), Q8_0 (about 834 MB), and BF16 (about 1.56 GB).
+- Published quantizations include Q4_0 (563 MB), Q8_0 (about 834 MB), and BF16 (about 1.56 GB). The exact Q4_0 file is [Qwen3.5-0.8B-Q4_0.gguf](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf). Its published SHA-256 is `57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf`.
 
 This is an existing pretrained model, not weights trained by the Nova AI project. It is approximately 0.8B parameters and gives the project a real GGUF inference path without claiming that Nova's custom random-initialized checkpoint has been trained.
 
@@ -26,7 +26,7 @@ For a local OpenAI-compatible server:
 llama-server -hf ggml-org/Qwen3.5-0.8B-GGUF:Q4_0 --host 127.0.0.1 --port 8080
 ```
 
-The first run downloads the model from Hugging Face into the local cache. The public model download is free; it still uses internet bandwidth and local storage. Q4_0 is the smaller option. Q8_0 and BF16 are larger and need more memory.
+The first run downloads the model from Hugging Face into the local cache. To save a standalone copy instead, use:\n\n```bash\ncurl -L -o Qwen3.5-0.8B-Q4_0.gguf https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf\n\n# Verify the downloaded file (Linux/macOS)\nsha256sum Qwen3.5-0.8B-Q4_0.gguf\n```\n\nExpected SHA-256: `57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf`. The public model download is free; it still uses internet bandwidth and local storage. Q4_0 is the smaller option. Q8_0 and BF16 are larger and need more memory.
 
 If your llama.cpp build does not recognize `qwen35`, update llama.cpp to a recent release. Do not convert this model using Nova's Llama-compatible custom architecture code: Qwen3.5 uses a different hybrid architecture.
 
