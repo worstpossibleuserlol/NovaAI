@@ -176,7 +176,7 @@ Install Git, CMake and a C++ build toolchain:
 python scripts/export_gguf.py --model runs/nova-0.8b/hf --output dist --quantization Q4_K_M
 ~~~
 
-The exporter obtains llama.cpp into vendor/llama.cpp if needed, builds its quantizer, converts the Hugging Face checkpoint to F16 GGUF, then creates the requested quantized file. Supported options include F16, Q4_K_M, Q5_K_M and Q8_0.
+The exporter obtains llama.cpp into vendor/llama.cpp if needed, builds its quantizer, converts the Hugging Face checkpoint to F16 GGUF, then creates the requested quantized file. It verifies the GGUF magic bytes and writes an export manifest with the artifact size and SHA-256 checksum. Supported options include F16, Q4_K_M, Q5_K_M and Q8_0.
 
 GGUF files are generated artifacts and are not committed to this source repository. Export is only possible after a valid trained checkpoint exists.
 
