@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use Nova AI, please cite this repository."
+title: "Nova AI"
+type: software
+authors:
+  - name: "Nova AI contributors"
+repository-code: "https://github.com/worstpossibleuserlol/NovaAI"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-16"
