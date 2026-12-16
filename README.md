@@ -96,6 +96,14 @@ python -m nova.train_tokenizer --input data/raw/train.jsonl --output artifacts/t
 
 The tokenizer trainer verifies the requested vocabulary size. A small corpus may not contain enough distinct text to reach 32K tokens; use a larger, varied corpus rather than silently changing the model vocabulary.
 
+### 4. Audit the dataset
+
+~~~bash
+python -m nova.audit_data --train data/raw/train.jsonl --validation data/raw/validation.jsonl --output reports/dataset-audit.json
+~~~
+
+The audit reports malformed and empty rows, whitespace-normalized exact duplicates, and train/validation document overlap. Add `--tokenizer artifacts/tokenizer` for token estimates, or use `--fail-on-invalid` and `--fail-on-duplicates` to make it exit with an error when problems are found.
+
 ### 4. Prepare token files
 
 ~~~bash
