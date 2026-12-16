@@ -27,6 +27,12 @@ CHAT_TEMPLATE = (
 
 
 def train(input_path: Path, output_dir: Path, vocab_size: int, min_frequency: int) -> None:
+    if not input_path.is_file():
+        raise FileNotFoundError(f"Tokenizer training input not found: {input_path}")
+    if vocab_size < 512:
+        raise ValueError("vocab_size must be at least 512 for byte-level BPE.")
+    if min_frequency < 1:
+        raise ValueError("min_frequency must be at least 1.")
     tokenizer = Tokenizer(models.BPE(unk_token=UNK))
     tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
     tokenizer.decoder = decoders.ByteLevel()
@@ -97,6 +103,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.vocab_size < 512:
         parser.error("--vocab-size must be at least 512 for byte-level BPE.")
+    if args.min_frequency < 1:
+        parser.error("--min-frequency must be at least 1.")
     train(args.input, args.output, args.vocab_size, args.min_frequency)
 
 
