@@ -15,6 +15,8 @@ def main() -> None:
     parser.add_argument("--max-new-tokens", type=int, default=256)
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--top-p", type=float, default=0.9)
+    parser.add_argument("--top-k", type=int, default=50, help="0 disables top-k sampling.")
+    parser.add_argument("--repetition-penalty", type=float, default=1.05)
     parser.add_argument(
         "--system",
         default="You are Nova AI, a helpful assistant. Be clear, honest, and concise.",
@@ -22,7 +24,10 @@ def main() -> None:
     args = parser.parse_args()
     model, tokenizer, device = load_runtime(args.model, args.device, args.dtype)
     messages = [{"role": "system", "content": args.system}]
-    print(f"Nova AI loaded on {device}. Use /reset to clear the conversation or /exit to quit.")
+    print(
+        f"Nova AI loaded on {device}. Commands: /help, /reset, /exit. "
+        "Older turns are trimmed automatically to fit the model context."
+    )
 
     while True:
         try:
@@ -38,6 +43,14 @@ def main() -> None:
             messages = [{"role": "system", "content": args.system}]
             print("Conversation reset.")
             continue
+        if user_text.lower() == "/help":
+            print("Commands: /help, /reset, /exit, /quit")
+            print(
+                f"Generation: max_new_tokens={args.max_new_tokens}, "
+                f"temperature={args.temperature}, top_p={args.top_p}, "
+                f"top_k={args.top_k}, repetition_penalty={args.repetition_penalty}"
+            )
+            continue
 
         messages.append({"role": "user", "content": user_text})
         try:
@@ -46,6 +59,8 @@ def main() -> None:
                 max_new_tokens=args.max_new_tokens,
                 temperature=args.temperature,
                 top_p=args.top_p,
+                top_k=args.top_k,
+                repetition_penalty=args.repetition_penalty,
             )
         except Exception as exc:
             messages.pop()
